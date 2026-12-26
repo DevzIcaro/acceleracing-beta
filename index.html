@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0e1013">
+  <title>Acceleracing</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icones/icone-192.png">
+  <link rel="apple-touch-icon" href="icones/icone-apple-180.png">
+  <link rel="preload" href="fonte/space-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+
+<!-- Ícones desenhados pro projeto. Usar com <svg class="icone"><use href="#i-nome"/></svg> -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-comecar" viewBox="0 0 24 24"><path class="cheio" d="M7 4.5v15a1 1 0 0 0 1.5.9l12-7.5a1 1 0 0 0 0-1.8l-12-7.5A1 1 0 0 0 7 4.5z"/></symbol>
+    <symbol id="i-parar" viewBox="0 0 24 24"><rect class="cheio" x="5" y="5" width="14" height="14" rx="2.5"/></symbol>
+    <symbol id="i-cadeado" viewBox="0 0 24 24"><rect x="4.5" y="10.5" width="15" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3M12 14.5v2.5"/></symbol>
+    <symbol id="i-suporte" viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="15" rx="2"/><path d="M4 7v6M20 7v6M12 17.5v4M8 21.5h8"/></symbol>
+    <symbol id="i-circuito" viewBox="0 0 24 24"><path d="M5 17V8a4 4 0 0 1 4-4h6a4 4 0 0 1 0 8h-2a2 2 0 0 0 0 4h4a2 2 0 0 1 0 4H8a3 3 0 0 1-3-3z"/></symbol>
+    <symbol id="i-largada" viewBox="0 0 24 24"><path d="M5 21.5V3.5M5 4h14v10H5"/><path class="cheio" d="M5 4h4.7v5H5zM14.3 4H19v5h-4.700zM9.7 9h4.600v5H9.700z"/></symbol>
+    <symbol id="i-trofeu" viewBox="0 0 24 24"><path d="M7.5 4h9v5.500a4.5 4.5 0 0 1-9 0zM7.5 5.500H4V7a3.5 3.5 0 0 0 3.5 3.500M16.5 5.500H20V7a3.5 3.5 0 0 1-3.5 3.500M12 14v3.500M8 20.500h8M9.5 20.500c0-2 1-3 2.5-3s2.5 1 2.5 3"/></symbol>
+    <symbol id="i-relogio" viewBox="0 0 24 24"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.500v4l2.5 1.500M9.5 2.500h5M12 2.500V6"/></symbol>
+    <symbol id="i-salvar" viewBox="0 0 24 24"><path d="M12 3.500v11.500M7 10.500l5 5 5-5M4 20.500h16"/></symbol>
+    <symbol id="i-nova" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-certo" viewBox="0 0 24 24"><path d="M4.5 12.500l5 5 10-11"/></symbol>
+    <symbol id="i-alerta" viewBox="0 0 24 24"><path d="M12 3.5 2.5 20h19zM12 10v4.5M12 17v.5"/></symbol>
+    <symbol id="i-voltar" viewBox="0 0 24 24"><path d="M20 12H5M11 5.5 4.5 12l6.5 6.5"/></symbol>
+    <symbol id="i-piloto" viewBox="0 0 24 24"><path d="M3.5 14a8.5 8.5 0 0 1 17 0v3.500a2 2 0 0 1-2 2H9a5.5 5.5 0 0 1-5.5-5.500zM20.5 11.500h-8a1.5 1.5 0 0 0-1.5 1.500v.5a2.5 2.5 0 0 0 2.5 2.500h7"/></symbol>
+    <symbol id="i-kart" viewBox="0 0 24 24"><path d="M2.5 14.5h2M9 16.500h6M19.5 16.500h2v-3L16 12l-3.5.5L10 8H7.500l1 5H4v2"/><circle cx="6.8" cy="16.8" r="2.3"/><circle cx="17.2" cy="16.8" r="2.3"/><path d="M14.5 12l-1.5-3"/></symbol>
+    <symbol id="i-pneu" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></symbol>
+    <symbol id="i-pneu-chuva" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.600l2.1 2.100M16.3 16.300l2.1 2.100M5.6 18.400l2.1-2.100M16.3 7.700l2.1-2.1"/></symbol>
+    <symbol id="i-nuvem" viewBox="0 0 24 24"><path d="M7 18.500a4.5 4.5 0 0 1-.5-9 6 6 0 0 1 11.5 1.5 3.8 3.8 0 0 1-.5 7.500z"/></symbol>
+    <symbol id="i-chuva" viewBox="0 0 24 24"><path d="M7 14.5a4 4 0 0 1-.4-8 5.5 5.5 0 0 1 10.6 1.3 3.4 3.4 0 0 1-.2 6.700zM8 18l-1 3M12.5 18l-1 3M17 18l-1 3"/></symbol>
+    <symbol id="i-pista-seca" viewBox="0 0 24 24"><path d="M8.5 3.5 3.5 20.500M15.5 3.500l5 17M12 4v2.500M12 10v3M12 17v3.5"/></symbol>
+    <symbol id="i-pista-molhada" viewBox="0 0 24 24"><path d="M8.5 3.5 3.5 20.500M15.5 3.500l5 17"/><path class="cheio" d="M12 8.500c2 2.7 3 4.3 3 5.700a3 3 0 0 1-6 0c0-1.4 1-3 3-5.700z"/></symbol>
+    <symbol id="i-inverter" viewBox="0 0 24 24"><path d="M4 9h14M14 4.5 18.5 9 14 13.500M20 16H6M9.5 12"/><path d="M9.5 12.5 6 16l3.5 3.5"/></symbol>
+    <symbol id="i-estrela" viewBox="0 0 24 24"><path d="M12 3.500l2.6 5.4 5.9.8-4.3 4.1 1.1 5.9-5.3-2.9-5.3 2.9 1.1-5.9-4.3-4.1 5.9-.8z"/></symbol>
+    <symbol id="i-lapis" viewBox="0 0 24 24"><path d="M4 20l1-4.5L16.5 4a2 2 0 0 1 3 0l.5.500a2 2 0 0 1 0 3L8.5 19zM14.5 6l3.5 3.5"/></symbol>
+    <symbol id="i-lixeira" viewBox="0 0 24 24"><path d="M4 6.500h16M9 6.500V4h6v2.500M6 6.500l1 14h10l1-14M10 10.500v6M14 10.500v6"/></symbol>
+    <symbol id="i-lacre" viewBox="0 0 24 24"><path d="M12 2.5 20 5.5v6c0 5-3.4 8.4-8 10-4.6-1.6-8-5-8-10v-6zM8.5 12l2.5 2.5 4.5-5"/></symbol>
+    <symbol id="i-compartilhar" viewBox="0 0 24 24"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M8.2 10.8l7.6-4.5M8.2 13.2l7.6 4.5"/></symbol>
+    <symbol id="i-instalar" viewBox="0 0 24 24"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M12 7v7.5M8.8 11.5l3.2 3.2 3.2-3.2M10.5 18.5h3"/></symbol>
+    <symbol id="i-atualizar" viewBox="0 0 24 24"><path d="M20 12a8 8 0 0 1-14.3 4.9M4 12a8 8 0 0 1 14.3-4.9M18.5 3v4.5H14M5.5 21v-4.5H10"/></symbol>
+    <symbol id="i-sol" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.500v2M12 19.500v2M2.5 12h2M19.5 12h2M5.3 5.300l1.4 1.400M17.3 17.300l1.4 1.400M5.3 18.700l1.4-1.400M17.3 6.700l1.4-1.4"/></symbol>
+    <symbol id="i-lua" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.500z"/></symbol>
+  </defs>
+</svg>
+
+<main id="inicio" class="tela">
+  <header class="topo">
+    <h1 class="marca">Acceleracing</h1>
+    <button class="botao-icone" data-trocar-tema aria-label="Trocar pra tela clara, boa no sol"><svg class="icone"><use href="#i-sol"/></svg></button>
+  </header>
+
+  <svg class="desenho-inicial" viewBox="0 0 160 146" aria-hidden="true">
+    <path class="pista" d="M30 96V45Q30 20 55 20H100Q125 20 125 42T100 64H80Q66 66 70 82T95 96H120Q138 96 138 112T120 126H45Q30 126 30 110Z"/>
+    <path class="trajeto" pathLength="100" d="M30 96V45Q30 20 55 20H100Q125 20 125 42T100 64H80Q66 66 70 82T95 96H120Q138 96 138 112T120 126H45Q30 126 30 110Z"/>
+    <path class="linha" d="M20 96H40"/>
+  </svg>
+
+  <p class="chamada">Dê uma volta. O circuito se desenha sozinho.</p>
+
+  <p id="erro" class="erro" role="alert" hidden><svg class="icone"><use href="#i-alerta"/></svg><span id="texto-do-erro"></span></p>
+
+  <ul class="lembretes">
+    <li><svg class="icone"><use href="#i-suporte"/></svg>Prenda o celular antes de sair e não mexa nele andando.</li>
+    <li><svg class="icone"><use href="#i-cadeado"/></svg>O app usa a sua localização. O nome e o trajeto ficam só neste celular.</li>
+    <li id="sem-internet" hidden><svg class="icone"><use href="#i-certo"/></svg>Pronto pra pista: abre mesmo sem internet.</li>
+  </ul>
+
+  <button id="atualizar" class="botao-pequeno" hidden><svg class="icone"><use href="#i-atualizar"/></svg>Atualizar o app</button>
+  <button id="instalar" class="botao-pequeno" hidden><svg class="icone"><use href="#i-instalar"/></svg>Instalar no celular</button>
+
+  <button id="comecar" class="botao" disabled><svg class="icone"><use href="#i-comecar"/></svg><span>Carregando</span></button>
+</main>
+
+<main id="escolha" class="tela" hidden>
+  <header class="topo">
+    <button id="voltar" class="botao-icone" aria-label="Voltar"><svg class="icone"><use href="#i-voltar"/></svg></button>
+    <div id="progresso" class="progresso" role="progressbar" aria-label="Escolhas feitas" aria-valuemin="0" aria-valuemax="6"><span></span></div>
+    <svg class="icone" aria-hidden="true"><use href="#i-largada"/></svg>
+  </header>
+  <div>
+    <h1 id="pergunta" class="chamada" tabindex="-1"></h1>
+    <p id="explicacao" class="explicacao"></p>
+  </div>
+  <p id="aviso-da-escolha" class="erro" role="alert" hidden><svg class="icone"><use href="#i-alerta"/></svg><span></span></p>
+  <div id="opcoes" class="opcoes"></div>
+  <div id="rodape-da-escolha" class="acoes"></div>
+</main>
+
+<main id="corrida" class="tela" hidden>
+  <header class="topo">
+    <p id="gps" class="gps" data-nivel="0">
+      <svg class="barras" viewBox="0 0 24 20" aria-hidden="true"><rect x="1" y="13" width="5" height="6" rx="1"/><rect x="9" y="8" width="5" height="11" rx="1"/><rect x="17" y="1" width="5" height="18" rx="1"/></svg>
+      <span id="texto-do-gps">Procurando o GPS</span>
+    </p>
+    <button class="botao-icone" data-trocar-tema aria-label="Trocar pra tela clara, boa no sol"><svg class="icone"><use href="#i-sol"/></svg></button>
+  </header>
+
+  <p id="aviso" class="aviso" role="alert">
+    <svg class="icone"><use href="#i-largada"/></svg>
+    <span><strong>Circuito pronto. Onde é a largada?</strong> Mexa só com o kart parado. Esta tela fecha sozinha.</span>
+  </p>
+
+  <section id="placar" class="placar">
+    <h2 id="titulo-do-placar">Conhecendo o circuito</h2>
+    <p id="tempo" class="tempo" hidden>0:00.0</p>
+    <p id="dica">Complete uma volta, passando de novo pelo mesmo lugar.</p>
+  </section>
+
+  <dl id="tempos" class="tempos" hidden>
+    <div><dt><svg class="icone"><use href="#i-relogio"/></svg>Última</dt><dd><span id="ultima">--</span><small id="diferenca"></small></dd></div>
+    <div class="melhor"><dt><svg class="icone"><use href="#i-trofeu"/></svg>Melhor</dt><dd id="melhor">--</dd></div>
+  </dl>
+
+  <button id="ajustar" class="botao-pequeno" hidden><svg class="icone"><use href="#i-largada"/></svg>Ajustar largada</button>
+
+  <canvas id="mapa-da-corrida" class="mapa" role="img" aria-label="Desenho do circuito com a sua posição"></canvas>
+
+  <div class="ajuste">
+    <label for="posicao-na-corrida">Arraste pra trás ou pra frente</label>
+    <input id="posicao-na-corrida" type="range" min="-500" max="500" step="1">
+  </div>
+  <button id="pronto" class="botao"><svg class="icone"><use href="#i-certo"/></svg><span>Pronto</span></button>
+
+  <button id="encerrar" class="botao segurar"><svg class="icone"><use href="#i-parar"/></svg><span>Segure pra encerrar</span></button>
+</main>
+
+<main id="fim" class="tela" hidden>
+  <header class="topo">
+    <h1 id="titulo-do-fim">Sessão encerrada</h1>
+  </header>
+
+  <p id="onde-correu" class="explicacao"></p>
+
+  <p id="sem-volta" class="erro" hidden><svg class="icone"><use href="#i-circuito"/></svg><span id="texto-sem-volta">Nenhuma volta fechou. Faça um caminho de pelo menos 100 metros e passe de novo pelo mesmo lugar, no mesmo sentido.</span></p>
+
+  <section id="resultado" class="resultado">
+    <canvas id="mapa-do-fim" class="mapa" role="img" aria-label="Desenho do circuito com a linha de largada"></canvas>
+    <div class="ajuste">
+      <label for="posicao"><svg class="icone"><use href="#i-largada"/></svg>Arraste pra corrigir a largada</label>
+      <input id="posicao" type="range" min="-500" max="500" step="1">
+    </div>
+    <ol id="lista-de-voltas" class="lista"></ol>
+  </section>
+
+  <div class="acoes">
+    <p id="situacao-do-arquivo" class="situacao" role="status" hidden><svg class="icone"><use href="#i-lacre"/></svg><span></span></p>
+    <button id="salvar" class="botao"><svg class="icone"><use href="#i-salvar"/></svg><span>Salvar sessão</span></button>
+    <button id="compartilhar" class="botao" hidden><svg class="icone"><use href="#i-compartilhar"/></svg><span>Compartilhar</span></button>
+    <p class="nota"><svg class="icone"><use href="#i-cadeado"/></svg>O arquivo tem o nome do piloto e mostra por onde ele andou. Guarde com cuidado.</p>
+    <button id="nova" class="botao secundario"><svg class="icone"><use href="#i-nova"/></svg><span>Nova sessão</span></button>
+  </div>
+</main>
+
+<dialog id="novo-cadastro">
+  <form>
+    <h2><label id="titulo-do-cadastro" for="nome-do-cadastro"></label></h2>
+    <input id="nome-do-cadastro" class="campo" maxlength="40" autocomplete="off" enterkeyhint="done">
+    <p id="erro-do-cadastro" role="alert"></p>
+    <button class="botao"><svg class="icone"><use href="#i-certo"/></svg><span>Salvar</span></button>
+    <button id="apagar-cadastro" type="button" class="botao secundario perigo"><svg class="icone"><use href="#i-lixeira"/></svg><span>Apagar</span></button>
+    <button id="cancelar-cadastro" type="button" class="botao secundario">Cancelar</button>
+  </form>
+</dialog>
+
+<dialog id="apagar">
+  <h2 id="titulo-de-apagar"></h2>
+  <p id="texto-de-apagar"></p>
+  <form method="dialog">
+    <button class="botao" value="ficar">Não apagar</button>
+    <button class="botao secundario perigo" value="apagar"><svg class="icone"><use href="#i-lixeira"/></svg><span>Apagar</span></button>
+  </form>
+</dialog>
+
+<dialog id="confirmar">
+  <h2>Apagar esta sessão?</h2>
+  <p>Ela ainda não foi salva. Se começar outra sessão, não dá pra recuperar.</p>
+  <form method="dialog">
+    <button class="botao" value="ficar">Voltar e salvar</button>
+    <button class="botao secundario" value="apagar">Apagar e começar outra</button>
+  </form>
+</dialog>
+
+<script src="nucleo.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>
