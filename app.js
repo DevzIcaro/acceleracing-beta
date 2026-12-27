@@ -1,9 +1,13 @@
-// Telas do app de teste (tarefas 2.1 a 2.5).
+// Telas do app de teste (tarefas 2.1 a 2.5 e 2.8).
 // Aqui só tem tela e GPS. Quem decide volta, tempo e largada é o núcleo em C++.
 
 import { baixar, compartilhar, daPraCompartilhar, gerarArquivo } from './arquivo.js';
 import { carregarCadastros, lerTexto, salvarCadastros } from './cadastros.js';
-import { comecarEscolha, prepararEscolha } from './escolha.js';
+import { comecarEscolha, lerEscolhas, prepararEscolha, refazerEscolhas } from './escolha.js';
+import {
+  ESTADO, apagarGuardada, comecarAGuardar, continuarGuardando, estaGuardando, guardarPonto,
+  mudarEstado, procurarGuardada,
+} from './guardada.js';
 import { prepararInstalacao } from './instalar.js';
 import { desenharMapa } from './mapa.js';
 
@@ -11,6 +15,7 @@ import { desenharMapa } from './mapa.js';
 const CIRCUITO_FECHADO = 1;
 const VOLTA_COMPLETA = 2;
 
+const BURACO_MAXIMO_MS = 10000; // o mesmo de ponto_gps.h
 const AJUSTE_SEM_TOQUE_MS = 15000;
 const DURACAO_DO_MOMENTO_MS = 5000;
 const TEMPO_PRA_ENCERRAR_MS = 900; // igual à transição de .segurando, no CSS
@@ -31,7 +36,8 @@ let relogio = null;
 let fimDoAjuste = null;
 let fimDoMomento = null;
 let largadaNoMeio = 0; // parte do circuito (0 a 1) que fica no meio do controle
-let ultimoPonto = null; // { horaMs, chegouEm }
+let avisoDaTela = '';
+let ultimoPonto = null; // { horaMs, chegouEm, velocidade }
 
 function mostrarTela(id) {
   for (const nome of ['inicio', 'escolha', 'corrida', 'fim']) el(nome).hidden = nome !== id;
@@ -48,6 +54,8 @@ function formatarTempo(ms, casas = 3) {
   const resto = String(total % 1000).padStart(3, '0').slice(0, casas);
   return `${minutos}:${segundos}.${resto}`;
 }
+
+const numeroDaVolta = (indice) => nucleo._numero_da_volta(indice);
 
 const formatarDiferenca = (ms) => `+${(ms / 1000).toFixed(3)}`;
 
@@ -74,16 +82,26 @@ function lerLargada() {
   };
 }
 
+// Os pontos depois da última vez que faltou GPS. Ligar os dois lados do buraco
+// riscaria um caminho que o piloto não fez.
+function pontosSemBuraco() {
+  let comeco = pontos.length - 1;
+  while (comeco > 0 && pontos[comeco].horaMs - pontos[comeco - 1].horaMs <= BURACO_MAXIMO_MS) {
+    comeco--;
+  }
+  return pontos.slice(Math.max(comeco, 0));
+}
+
 function desenharCorrida() {
   const inicio = nucleo._inicio_da_volta_ms();
-  const trajeto = Number.isNaN(inicio) ? pontos : pontos.filter((p) => p.horaMs >= inicio);
+  const trajeto = Number.isNaN(inicio) ? pontosSemBuraco() : pontos.filter((p) => p.horaMs >= inicio);
   desenharMapa(el('mapa-da-corrida'), { circuito, trajeto, largada: lerLargada() });
 }
 
 function desenharFim() {
   desenharMapa(el('mapa-do-fim'), {
     circuito,
-    trajeto: circuito.length > 0 ? [] : pontos,
+    trajeto: circuito.length > 0 ? [] : pontosSemBuraco(),
     largada: lerLargada(),
   });
 }
@@ -91,25 +109,42 @@ function desenharFim() {
 // ---------- GPS ----------
 
 function receberPosicao({ coords, timestamp }) {
+  const horaMs = Math.round(timestamp);
+  ultimoPonto = { horaMs, chegouEm: performance.now(), velocidade: coords.speed };
+  const estavaEsquentando = !nucleo._gps_firmou();
+
   const ponto = {
-    horaMs: Math.round(timestamp),
+    horaMs,
     latitude: coords.latitude,
     longitude: coords.longitude,
     velocidade: coords.speed, // null quando o celular não informa
     precisao: coords.accuracy,
   };
-  pontos.push(ponto);
-  salvo = false;
-  ultimoPonto = { horaMs: ponto.horaMs, chegouEm: performance.now() };
+  guardarPonto(ponto); // não espera: gravar não pode atrasar o cronômetro
+  const evento = mandarProNucleo(ponto);
+  lerPontosNovos();
 
-  const evento = nucleo._adicionar_ponto(
-    ponto.horaMs, ponto.latitude, ponto.longitude, ponto.velocidade ?? NaN, ponto.precisao);
-
-  mostrarGps(ponto.precisao);
+  mostrarGps(coords.accuracy);
+  if (estavaEsquentando && nucleo._gps_firmou()) comecarAGravar();
   if (evento === CIRCUITO_FECHADO) descobrirCircuito();
   if (evento === VOLTA_COMPLETA) comemorarVolta();
   atualizarPlacar();
   desenharCorrida();
+}
+
+const mandarProNucleo = ({ horaMs, latitude, longitude, velocidade, precisao }) =>
+  nucleo._adicionar_ponto(horaMs, latitude, longitude, velocidade ?? NaN, precisao);
+
+// O núcleo recusa os erros do GPS, então a tela só mostra o que ele aceitou.
+function lerPontosNovos() {
+  for (let i = pontos.length; i < nucleo._quantidade_de_pontos(); i++) {
+    pontos.push({
+      horaMs: nucleo._hora_do_ponto_ms(i),
+      latitude: nucleo._latitude_do_ponto(i),
+      longitude: nucleo._longitude_do_ponto(i),
+    });
+    salvo = false;
+  }
 }
 
 function mostrarGps(precisao) {
@@ -133,6 +168,7 @@ function receberErro(erro) {
   mostrarErro('A localização está bloqueada. Toque no ícone ao lado do endereço da página, ' +
     'libere a localização e tente de novo.');
   mostrarTela('inicio');
+  oferecerGuardada(); // o que já foi gravado não se perde
 }
 
 function mostrarErro(texto) {
@@ -144,13 +180,26 @@ function mostrarErro(texto) {
 
 function prepararPlacar() {
   delete el('placar').dataset.momento;
-  el('titulo-do-placar').textContent = 'Conhecendo o circuito';
+  el('titulo-do-placar').textContent = 'Esquentando o GPS';
+  el('dica').textContent = 'Fique num lugar aberto. A gravação começa sozinha.';
   el('dica').hidden = false;
   el('tempo').hidden = true;
   el('tempos').hidden = true;
   el('ajustar').hidden = true;
   el('corrida').classList.remove('ajustando');
   mostrarSemSinal('Procurando o GPS');
+}
+
+// O GPS firmou: agora os pontos valem.
+function comecarAGravar() {
+  navigator.vibrate?.(100);
+  if (nucleo._pontos_do_contorno() > 0) { // circuito já cadastrado
+    mostrarPlacarDeVoltas();
+    return;
+  }
+  el('titulo-do-placar').textContent = 'Conhecendo o circuito';
+  el('dica').textContent =
+    `Pode ir! Complete uma volta, passando de novo pelo mesmo lugar.${avisoDaTela}`;
 }
 
 // T44: a largada foi colocada sozinha. O circuito já abre no ajuste, pra que os
@@ -212,7 +261,7 @@ function comemorarVolta() {
 
   el('placar').dataset.momento = melhorou ? 'melhor' : 'volta';
   el('titulo-do-placar').textContent =
-    melhorou ? 'Melhor volta!' : `Volta ${tempos.length + 1} completa`;
+    melhorou ? 'Melhor volta!' : `Volta ${numeroDaVolta(tempos.length)} completa`;
   escreverTempo(formatarTempo(tempo));
   if (melhorou) navigator.vibrate?.(300);
 
@@ -229,12 +278,15 @@ function escreverTempo(texto) {
 }
 
 function atualizarPlacar() {
-  if (circuito.length === 0) return;
+  if (circuito.length === 0 || !nucleo._gps_firmou()) return;
   const ultima = nucleo._ultima_volta_ms();
   const melhor = nucleo._melhor_volta_ms();
   el('ultima').textContent = Number.isNaN(ultima) ? '--' : formatarTempo(ultima);
   el('melhor').textContent = Number.isNaN(melhor) ? '--' : formatarTempo(melhor);
-  el('diferenca').textContent = ultima > melhor ? formatarDiferenca(ultima - melhor) : '';
+  const media = nucleo._tempo_medio_ms();
+  el('media').textContent = Number.isNaN(media) ? '--' : formatarTempo(media);
+  escreverDelta(nucleo._delta_ms());
+  escreverVelocidade(ultimoPonto?.velocidade ?? null);
   if (el('placar').dataset.momento) return;
 
   const volta = nucleo._volta_atual();
@@ -242,11 +294,29 @@ function atualizarPlacar() {
   if (volta === 0) escreverTempo(formatarTempo(0, 1));
 }
 
+// T48. Só décimos: o erro do GPS do celular não deixa confiar em mais que isso.
+function escreverDelta(ms) {
+  const decimos = Math.round(ms / 100);
+  const sinal = decimos > 0 ? '+' : decimos < 0 ? '-' : '';
+  el('delta').textContent = Number.isNaN(ms) ? '--' : sinal + (Math.abs(decimos) / 10).toFixed(1);
+  el('delta').classList.toggle('ganhando', decimos < 0);
+}
+
+// Vem do GPS em metros por segundo. Se o celular não informa, fica vazia.
+function escreverVelocidade(metrosPorSegundo) {
+  el('velocidade').textContent =
+    metrosPorSegundo === null ? '--' : Math.round(metrosPorSegundo * 3.6);
+}
+
 // O GPS manda um ponto por segundo; entre um e outro, o relógio da tela continua.
 function atualizarRelogio() {
   if (!ultimoPonto) return;
   const semNovidade = performance.now() - ultimoPonto.chegouEm;
-  if (semNovidade > SEM_SINAL_DEPOIS_DE_MS) mostrarSemSinal('Sem sinal de GPS');
+  if (semNovidade > SEM_SINAL_DEPOIS_DE_MS) {
+    mostrarSemSinal('Sem sinal de GPS');
+    escreverDelta(NaN); // os números de antes já não valem
+    escreverVelocidade(null);
+  }
 
   const inicio = nucleo._inicio_da_volta_ms();
   if (Number.isNaN(inicio) || el('placar').dataset.momento) return;
@@ -259,8 +329,7 @@ async function manterTelaAcesa() {
   try {
     travaDaTela = await navigator.wakeLock.request('screen');
   } catch {
-    el('dica').textContent =
-      'Complete uma volta, passando de novo pelo mesmo lugar. Não deixe a tela apagar, senão a gravação para.';
+    avisoDaTela = ' Não deixe a tela apagar, senão a gravação para.';
   }
 }
 
@@ -278,17 +347,28 @@ function escolherAntesDeCorrer() {
 
 function correr() {
   if (!nucleo._comecar_sessao()) return;
+  zerarSessao(crypto.randomUUID?.() ?? ''); // sem HTTPS não existe, e o arquivo sai sem lacre
+  comecarAGuardar({
+    id: idDaSessao || String(Date.now()),
+    idDaSessao,
+    escolhas: lerEscolhas(nucleo),
+  });
+  gravar();
+}
+
+function zerarSessao(id) {
   pontos = [];
-  circuito = [];
+  circuito = lerCircuito(); // vazio numa pista nova
   salvo = true;
-  idDaSessao = crypto.randomUUID?.() ?? ''; // sem HTTPS não existe, e o arquivo sai sem lacre
+  idDaSessao = id;
   ultimoPonto = null;
+}
+
+function gravar() {
   prepararPlacar();
   mostrarTela('corrida');
-  if (nucleo._pontos_do_contorno() > 0) { // circuito já cadastrado
-    mostrarPlacarDeVoltas();
-    atualizarPlacar();
-  }
+  if (nucleo._gps_firmou()) comecarAGravar(); // corrida que continua de onde parou
+  atualizarPlacar();
   desenharCorrida();
 
   manterTelaAcesa();
@@ -312,6 +392,12 @@ function pararGravacao() {
 
 function encerrar() {
   pararGravacao();
+  if (pontos.length > 0) mudarEstado(ESTADO.encerrada);
+  else apagarGuardada().catch(() => {});
+  mostrarFim();
+}
+
+function mostrarFim() {
   const temCircuito = circuito.length > 0;
   el('onde-correu').textContent =
     `${lerTexto(nucleo, 'circuito_escolhido')}, com ${lerTexto(nucleo, 'piloto_escolhido')}`;
@@ -328,6 +414,67 @@ function encerrar() {
   mostrarResultado();
 }
 
+// ---------- Sessão que ficou guardada (T46) ----------
+
+async function oferecerGuardada() {
+  // Sem armazenamento não há o que oferecer.
+  const guardada = await procurarGuardada().catch(() => null);
+  el('guardada').hidden = !guardada;
+  el('inicio').classList.toggle('com-guardada', guardada !== null);
+  if (!guardada) return;
+
+  const { dados, pontos: recebidos } = guardada;
+  const encerrada = dados.estado === ESTADO.encerrada;
+  const quando = new Date(recebidos.at(-1).horaMs).toLocaleString('pt-BR', {
+    day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit',
+  });
+  el('titulo-da-guardada').textContent =
+    encerrada ? 'Falta salvar sua corrida' : 'Sua corrida ficou guardada';
+  el('resumo-da-guardada').textContent =
+    `${dados.escolhas.circuito}, com ${dados.escolhas.piloto}. Gravou até ${quando}.`;
+  el('continuar-guardada').hidden = encerrada;
+  el('ver-guardada').classList.toggle('secundario', !encerrada);
+
+  el('continuar-guardada').onclick = () => { if (reabrir(guardada)) gravar(); };
+  el('ver-guardada').onclick = () => {
+    if (!reabrir(guardada)) return;
+    mudarEstado(ESTADO.encerrada);
+    mostrarFim();
+  };
+  el('apagar-guardada').onclick = () => confirmarApagarGuardada(dados.id);
+}
+
+// Passa os pontos guardados de novo no núcleo, que refaz as voltas.
+function reabrir({ dados, pontos: recebidos }) {
+  if (!refazerEscolhas(nucleo, dados.escolhas) || !nucleo._comecar_sessao()) {
+    mostrarErro('Não deu pra abrir esta corrida: um cadastro dela mudou.');
+    return false;
+  }
+  el('erro').hidden = true;
+  zerarSessao(dados.idDaSessao);
+  for (const ponto of recebidos) mandarProNucleo(ponto);
+  lerPontosNovos();
+  circuito = lerCircuito();
+  if (circuito.length > 0) guardarCircuito();
+  continuarGuardando(dados, recebidos.length);
+  return true;
+}
+
+function confirmarApagarGuardada(id) {
+  el('titulo-de-apagar').textContent = 'Apagar esta corrida?';
+  el('texto-de-apagar').textContent =
+    'Ela ainda não foi salva. Sai deste celular e não dá pra desfazer.';
+  const janela = el('apagar');
+  janela.returnValue = '';
+  janela.onclose = async () => {
+    if (janela.returnValue !== 'apagar') return;
+    el('erro').hidden = true;
+    await apagarGuardada(id).catch(() => mostrarErro('Não deu pra apagar. Tente de novo.'));
+    oferecerGuardada();
+  };
+  janela.showModal();
+}
+
 // ---------- Resultado e ajuste da largada (T24, T44) ----------
 
 function mostrarResultado() {
@@ -340,7 +487,7 @@ function mostrarResultado() {
     const linha = document.createElement('li');
     const ehMelhor = tempo === melhor;
     linha.className = ehMelhor ? 'melhor' : '';
-    linha.innerHTML = `<span>Volta ${i + 1}</span><strong>${formatarTempo(tempo)}</strong>` +
+    linha.innerHTML = `<span>Volta ${numeroDaVolta(i)}</span><strong>${formatarTempo(tempo)}</strong>` +
       `<span class="diferenca">${ehMelhor
         ? '<svg class="icone" aria-hidden="true"><use href="#i-trofeu"/></svg>Melhor'
         : formatarDiferenca(tempo - melhor)}</span>`;
@@ -370,6 +517,7 @@ async function salvarSessao() {
   baixar(arquivo);
   salvo = true;
   arquivoSalvo = arquivo;
+  mudarEstado(ESTADO.salva);
 
   mostrarSituacao(lacrado, lacrado
     ? 'Sessão salva e lacrada! Se alguém mudar um número, o lacre quebra.'
@@ -398,8 +546,15 @@ function mostrarQueFaltaSalvar() {
 }
 
 function pedirNovaSessao() {
-  if (salvo) mostrarTela('inicio');
+  if (salvo) sairDaSessao();
   else el('confirmar').showModal();
+}
+
+// Salva num arquivo ou apagada pelo piloto: não precisa mais ficar guardada.
+function sairDaSessao() {
+  salvo = true;
+  apagarGuardada().catch(() => {});
+  mostrarTela('inicio');
 }
 
 // ---------- Botão de segurar ----------
@@ -467,6 +622,7 @@ el('posicao').addEventListener('input', () => {
   moverLargada(el('posicao'));
   mostrarResultado();
   salvo = false;
+  mudarEstado(ESTADO.encerrada);
   mostrarQueFaltaSalvar();
 });
 // 'change' só vem quando o dedo solta: guardar a cada movimento seria à toa.
@@ -477,8 +633,7 @@ el('compartilhar').addEventListener('click', () => compartilhar(arquivoSalvo));
 el('nova').addEventListener('click', pedirNovaSessao);
 el('confirmar').addEventListener('close', () => {
   if (el('confirmar').returnValue !== 'apagar') return;
-  salvo = true;
-  mostrarTela('inicio');
+  sairDaSessao();
 });
 
 // Celular virou de lado: o mapa muda de tamanho.
@@ -492,18 +647,19 @@ document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible' && vigiaDoGps !== null) manterTelaAcesa();
 });
 
-// Fechar a página perde a gravação.
+// Só avisa se o navegador não deixou guardar: aí, fechar a página perde a corrida.
 window.addEventListener('beforeunload', (evento) => {
-  if (!salvo) evento.preventDefault();
+  if (!salvo && !estaGuardando()) evento.preventDefault();
 });
 
 prepararInstalacao();
 
 const textoDeComecar = el('comecar').querySelector('span');
-carregarNucleo().then((modulo) => {
+carregarNucleo().then(async (modulo) => {
   nucleo = modulo;
   carregarCadastros(nucleo);
   prepararEscolha({ nucleo, aoCorrer: correr, aoSair: () => mostrarTela('inicio') });
+  await oferecerGuardada();
   el('comecar').disabled = false;
   textoDeComecar.textContent = 'Começar';
 }).catch(() => {

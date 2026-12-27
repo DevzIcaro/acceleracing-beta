@@ -40,6 +40,35 @@ export function comecarEscolha() {
   mostrarEtapa();
 }
 
+// O que foi escolhido, pra guardar junto com a sessão (T46).
+export function lerEscolhas(nucleo) {
+  return {
+    piloto: lerTexto(nucleo, 'piloto_escolhido'),
+    circuito: lerTexto(nucleo, 'circuito_escolhido'),
+    clima: nucleo._clima_escolhido(),
+    tipoDeKart: lerTexto(nucleo, 'tipo_de_kart_escolhido'),
+    tipoDePneu: lerTexto(nucleo, 'tipo_de_pneu_escolhido'),
+    pneus: CANTOS.map((_, canto) => lerTexto(nucleo, 'pneu_do_canto', canto)),
+  };
+}
+
+// Escolhe tudo de novo, na mesma ordem. Devolve false se algo não valer mais.
+export function refazerEscolhas(nucleo, escolhas) {
+  nucleo._nova_entrada();
+  const jaExiste = nomes(nucleo, LISTA.circuitos).includes(escolhas.circuito);
+  return Boolean(
+    comTexto(nucleo, 'escolher_piloto', escolhas.piloto) &&
+    (jaExiste ? comTexto(nucleo, 'escolher_circuito', escolhas.circuito)
+      : nucleo._escolher_circuito_novo()) &&
+    lerTexto(nucleo, 'circuito_escolhido') === escolhas.circuito &&
+    nucleo._escolher_clima(escolhas.clima) &&
+    comTexto(nucleo, 'escolher_tipo_de_kart', escolhas.tipoDeKart) &&
+    comTexto(nucleo, 'escolher_tipo_de_pneu', escolhas.tipoDePneu) &&
+    escolhas.pneus.every((codigo, canto) => !codigo ||
+      nucleo.ccall('escolher_pneu', 'number', ['number', 'string'], [canto, codigo])) &&
+    nucleo._concluir_pneus());
+}
+
 // ---------- Peças da tela ----------
 
 function criar(nome, propriedades = {}, ...filhos) {
