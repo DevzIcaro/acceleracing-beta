@@ -4,9 +4,10 @@
 // Tem o nome do piloto e o trajeto: é dado pessoal (LGPD). Só sai do celular
 // quando o piloto salva ou compartilha.
 
+import { assinarNoCofre, ehAplicativo } from './aparelho.js';
 import { lerTexto } from './cadastros.js';
 import { chavesDoAparelho } from './chave.js';
-import { assinar } from './lacre.js';
+import { assinar, deDer } from './lacre.js';
 
 const VERSAO_DO_PROGRAMA = '0.1.0';
 
@@ -25,26 +26,9 @@ export async function gerarArquivo(nucleo, idDaSessao, inicioMs) {
 }
 
 async function lacrar(nucleo, idDaSessao) {
-  const { privateKey } = await chavesDoAparelho();
   const texto = nucleo.ccall('texto_para_assinar', 'string', ['string'], [idDaSessao]);
-  const assinatura = await assinar(privateKey, texto);
+  const assinatura = ehAplicativo
+    ? deDer(await assinarNoCofre(texto))
+    : await assinar((await chavesDoAparelho()).privateKey, texto);
   return nucleo.ccall('lacrar_csv', 'string', ['string', 'string'], [idDaSessao, assinatura]);
-}
-
-export function baixar(arquivo) {
-  const endereco = URL.createObjectURL(arquivo);
-  const link = document.createElement('a');
-  link.href = endereco;
-  link.download = arquivo.name;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(endereco), 60000);
-}
-
-export const daPraCompartilhar = (arquivo) =>
-  navigator.canShare?.({ files: [arquivo] }) ?? false;
-
-export async function compartilhar(arquivo) {
-  try {
-    await navigator.share({ files: [arquivo] });
-  } catch { /* a pessoa desistiu: o arquivo já está salvo */ }
 }

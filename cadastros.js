@@ -74,14 +74,31 @@ export function carregarCadastros(nucleo) {
   } catch { /* sem armazenamento ou texto estragado: começa vazio */ }
   if (dados?.versao !== VERSAO) return;
 
-  for (const nome of dados.pilotos) cadastrar(nucleo, LISTA.pilotos, nome);
-  for (const nome of dados.karts) cadastrar(nucleo, LISTA.karts, nome);
+  for (const nome of textos(dados.pilotos)) cadastrar(nucleo, LISTA.pilotos, nome);
+  for (const nome of textos(dados.karts)) cadastrar(nucleo, LISTA.karts, nome);
   // Os tipos que já vêm prontos podem ter sido apagados ou corrigidos: vale o que
   // foi salvo, na ordem em que foi salvo.
-  for (const nome of nomes(nucleo, LISTA.tiposDePneu)) remover(nucleo, LISTA.tiposDePneu, nome);
-  for (const nome of dados.tiposDePneu) cadastrar(nucleo, LISTA.tiposDePneu, nome);
-  for (const nome of dados.pneus) cadastrar(nucleo, LISTA.pneus, nome);
-  for (const circuito of dados.circuitos) recriarCircuito(nucleo, circuito);
+  if (Array.isArray(dados.tiposDePneu)) {
+    for (const nome of nomes(nucleo, LISTA.tiposDePneu)) remover(nucleo, LISTA.tiposDePneu, nome);
+    for (const nome of textos(dados.tiposDePneu)) cadastrar(nucleo, LISTA.tiposDePneu, nome);
+  }
+  for (const nome of textos(dados.pneus)) cadastrar(nucleo, LISTA.pneus, nome);
+  for (const circuito of lista(dados.circuitos).filter(circuitoInteiro)) {
+    recriarCircuito(nucleo, circuito);
+  }
+}
+
+// O que está guardado pode ter se estragado. Um pedaço ruim é pulado: sem isto,
+// ele impediria o app de abrir pra sempre.
+const lista = (valor) => (Array.isArray(valor) ? valor : []);
+const textos = (valor) => lista(valor).filter((nome) => typeof nome === 'string');
+const temPosicao = (lugar) =>
+  Number.isFinite(lugar?.latitude) && Number.isFinite(lugar?.longitude);
+
+function circuitoInteiro(circuito) {
+  return typeof circuito?.nome === 'string' && typeof circuito.inversoDe === 'string' &&
+    lista(circuito.contorno).length > 2 && circuito.contorno.every(temPosicao) &&
+    temPosicao(circuito.largada) && Number.isFinite(circuito.largada.rumo);
 }
 
 function recriarCircuito(nucleo, { nome, inversoDe, contorno, largada }) {

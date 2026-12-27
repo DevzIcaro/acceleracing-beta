@@ -2,6 +2,9 @@
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8">
+  <!-- Só roda e só conversa com o que é do próprio app. Se um dia entrar um código
+       estranho na página, ele não consegue mandar o trajeto pra fora. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0e1013">
   <title>Acceleracing</title>
@@ -68,6 +71,7 @@
   <p id="chamada-do-inicio" class="chamada">Dê uma volta. O circuito se desenha sozinho.</p>
 
   <p id="erro" class="erro" role="alert" hidden><svg class="icone"><use href="#i-alerta"/></svg><span id="texto-do-erro"></span></p>
+  <button id="abrir-permissoes" class="botao-pequeno" hidden><svg class="icone"><use href="#i-cadeado"/></svg>Abrir as permissões</button>
 
   <ul class="lembretes">
     <li><svg class="icone"><use href="#i-suporte"/></svg>Prenda o celular antes de sair e não mexa nele andando.</li>
@@ -88,7 +92,44 @@
   <button id="atualizar" class="botao-pequeno" hidden><svg class="icone"><use href="#i-atualizar"/></svg>Atualizar o app</button>
   <button id="instalar" class="botao-pequeno" hidden><svg class="icone"><use href="#i-instalar"/></svg>Instalar no celular</button>
 
+  <button id="abrir-baixar" class="botao-pequeno" hidden><svg class="icone"><use href="#i-instalar"/></svg>Baixar o aplicativo</button>
+
   <button id="comecar" class="botao" disabled><svg class="icone"><use href="#i-comecar"/></svg><span>Carregando</span></button>
+</main>
+
+<main id="baixar" class="tela" hidden>
+  <header class="topo">
+    <button id="sair-de-baixar" class="botao-icone" aria-label="Voltar"><svg class="icone"><use href="#i-voltar"/></svg></button>
+  </header>
+
+  <h1 class="chamada">Leve o Acceleracing pra pista</h1>
+
+  <section class="jeito">
+    <h2><svg class="icone"><use href="#i-instalar"/></svg>Aplicativo Android</h2>
+    <p>Grava com a tela apagada e com outro app aberto. Precisa do Android 8 ou mais novo.</p>
+    <a class="botao" href="https://github.com/DevzIcaro/acceleracing-beta/releases/latest/download/Acceleracing.apk" rel="noopener"><svg class="icone"><use href="#i-salvar"/></svg><span>Baixar o APK</span></a>
+    <ol class="passos">
+      <li>Toque no arquivo quando terminar de baixar.</li>
+      <li>Se o Android perguntar, deixe este navegador instalar apps.</li>
+      <li>Já tem o aplicativo? Instale por cima. Desinstalar apaga seus cadastros.</li>
+    </ol>
+    <p class="nota"><svg class="icone"><use href="#i-alerta"/></svg>É uma versão de teste, fora da Play Store. Baixe só por esta página.</p>
+  </section>
+
+  <section class="jeito">
+    <h2><svg class="icone"><use href="#i-circuito"/></svg>Direto no navegador</h2>
+    <p>Funciona no Android e no iPhone, sem baixar arquivo. A tela precisa ficar acesa durante a corrida.</p>
+    <p>No menu do navegador, toque em <strong>Adicionar à tela inicial</strong>. No iPhone, fica no botão de compartilhar do Safari.</p>
+  </section>
+
+  <section class="jeito">
+    <h2><svg class="icone"><use href="#i-compartilhar"/></svg>Em outro celular</h2>
+    <p>Aponte a câmera do outro celular pra cá, ou mande o link.</p>
+    <img class="qr" src="icones/qr-baixar.svg" alt="Código QR com o endereço desta página" width="180" height="180">
+    <button id="mandar-link" class="botao secundario"><svg class="icone"><use href="#i-compartilhar"/></svg><span>Mandar o link</span></button>
+  </section>
+
+  <a class="versoes" href="https://github.com/DevzIcaro/acceleracing-beta/releases" rel="noopener">Ver todas as versões</a>
 </main>
 
 <main id="escolha" class="tela" hidden>
@@ -182,6 +223,17 @@
     <button class="botao"><svg class="icone"><use href="#i-certo"/></svg><span>Salvar</span></button>
     <button id="apagar-cadastro" type="button" class="botao secundario perigo"><svg class="icone"><use href="#i-lixeira"/></svg><span>Apagar</span></button>
     <button id="cancelar-cadastro" type="button" class="botao secundario">Cancelar</button>
+  </form>
+</dialog>
+
+<!-- Só no aplicativo: o Android pede pra explicar antes de gravar com a tela apagada (LGPD). -->
+<dialog id="explicar-localizacao">
+  <h2>O app grava por onde você anda</h2>
+  <p>É assim que ele mede as voltas. Durante a corrida ele continua gravando mesmo com a tela apagada ou em outro app, e o celular mostra um aviso fixo. Fora da corrida, não grava nada.</p>
+  <p>O trajeto fica só neste celular, até você compartilhar ou apagar.</p>
+  <form method="dialog">
+    <button class="botao" value="entendi"><svg class="icone"><use href="#i-certo"/></svg><span>Entendi</span></button>
+    <button class="botao secundario" value="agora-nao">Agora não</button>
   </form>
 </dialog>
 

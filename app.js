@@ -1,7 +1,12 @@
-// Telas do app de teste (tarefas 2.1 a 2.5 e 2.8).
+// Telas do app de teste (tarefas 2.1 a 2.5 e 2.8 a 2.10).
 // Aqui só tem tela e GPS. Quem decide volta, tempo e largada é o núcleo em C++.
 
-import { baixar, compartilhar, daPraCompartilhar, gerarArquivo } from './arquivo.js';
+import {
+  abrirPermissoes, comecarGps, compartilhar, daPraCompartilhar, ehAplicativo, estaGravando,
+  manterTelaAcesa, ondeSalvou, pararGps, pintarBarras, salvarArquivo, soltarTela,
+} from './aparelho.js';
+import { gerarArquivo } from './arquivo.js';
+import { prepararBaixar } from './baixar.js';
 import { carregarCadastros, lerTexto, salvarCadastros } from './cadastros.js';
 import { comecarEscolha, lerEscolhas, prepararEscolha, refazerEscolhas } from './escolha.js';
 import {
@@ -30,8 +35,6 @@ let circuito = [];
 let salvo = true;
 let idDaSessao = ''; // o mesmo se a sessão for salva de novo: o site reconhece (S41)
 let arquivoSalvo = null;
-let vigiaDoGps = null;
-let travaDaTela = null;
 let relogio = null;
 let fimDoAjuste = null;
 let fimDoMomento = null;
@@ -40,7 +43,7 @@ let avisoDaTela = '';
 let ultimoPonto = null; // { horaMs, chegouEm, velocidade }
 
 function mostrarTela(id) {
-  for (const nome of ['inicio', 'escolha', 'corrida', 'fim']) el(nome).hidden = nome !== id;
+  for (const nome of ['inicio', 'baixar', 'escolha', 'corrida', 'fim']) el(nome).hidden = nome !== id;
   window.scrollTo(0, 0);
 }
 
@@ -93,6 +96,7 @@ function pontosSemBuraco() {
 }
 
 function desenharCorrida() {
+  if (document.hidden) return; // ninguém está vendo: economiza bateria
   const inicio = nucleo._inicio_da_volta_ms();
   const trajeto = Number.isNaN(inicio) ? pontosSemBuraco() : pontos.filter((p) => p.horaMs >= inicio);
   desenharMapa(el('mapa-da-corrida'), { circuito, trajeto, largada: lerLargada() });
@@ -108,23 +112,17 @@ function desenharFim() {
 
 // ---------- GPS ----------
 
-function receberPosicao({ coords, timestamp }) {
-  const horaMs = Math.round(timestamp);
-  ultimoPonto = { horaMs, chegouEm: performance.now(), velocidade: coords.speed };
+function receberPosicao(ponto) {
+  ultimoPonto = {
+    horaMs: ponto.horaMs, chegouEm: performance.now(), velocidade: ponto.velocidade,
+  };
   const estavaEsquentando = !nucleo._gps_firmou();
 
-  const ponto = {
-    horaMs,
-    latitude: coords.latitude,
-    longitude: coords.longitude,
-    velocidade: coords.speed, // null quando o celular não informa
-    precisao: coords.accuracy,
-  };
   guardarPonto(ponto); // não espera: gravar não pode atrasar o cronômetro
   const evento = mandarProNucleo(ponto);
   lerPontosNovos();
 
-  mostrarGps(coords.accuracy);
+  mostrarGps(ponto.precisao);
   if (estavaEsquentando && nucleo._gps_firmou()) comecarAGravar();
   if (evento === CIRCUITO_FECHADO) descobrirCircuito();
   if (evento === VOLTA_COMPLETA) comemorarVolta();
@@ -159,14 +157,21 @@ function mostrarSemSinal(texto) {
   el('texto-do-gps').textContent = texto;
 }
 
-function receberErro(erro) {
-  if (erro.code !== erro.PERMISSION_DENIED) {
+const COMO_LIBERAR = {
+  desligado: 'A localização do celular está desligada. Ligue e tente de novo.',
+  bloqueado: ehAplicativo
+    ? 'O app está sem permissão de localização. Abra as permissões e escolha a localização precisa.'
+    : 'A localização está bloqueada. Toque no ícone ao lado do endereço da página, libere a localização e tente de novo.',
+};
+
+function receberFalhaDoGps(motivo) {
+  if (motivo === 'sem-sinal') {
     mostrarSemSinal('Sem sinal de GPS');
     return;
   }
   pararGravacao();
-  mostrarErro('A localização está bloqueada. Toque no ícone ao lado do endereço da página, ' +
-    'libere a localização e tente de novo.');
+  mostrarErro(COMO_LIBERAR[motivo]);
+  el('abrir-permissoes').hidden = !(ehAplicativo && motivo === 'bloqueado');
   mostrarTela('inicio');
   oferecerGuardada(); // o que já foi gravado não se perde
 }
@@ -174,6 +179,12 @@ function receberErro(erro) {
 function mostrarErro(texto) {
   el('texto-do-erro').textContent = texto;
   el('erro').hidden = false;
+  el('abrir-permissoes').hidden = true;
+}
+
+function esconderErro() {
+  el('erro').hidden = true;
+  el('abrir-permissoes').hidden = true;
 }
 
 // ---------- Tela durante a corrida ----------
@@ -324,25 +335,44 @@ function atualizarRelogio() {
   escreverTempo(formatarTempo(ultimoPonto.horaMs + semNovidade - inicio, 1));
 }
 
-// Com a tela apagada o navegador para de receber o GPS.
-async function manterTelaAcesa() {
-  try {
-    travaDaTela = await navigator.wakeLock.request('screen');
-  } catch {
-    avisoDaTela = ' Não deixe a tela apagar, senão a gravação para.';
-  }
+// No navegador, com a tela apagada o GPS para. No aplicativo continua, mas a tela
+// fica acesa pra dar pra ler o tempo.
+async function acenderTela() {
+  const acesa = await manterTelaAcesa();
+  avisoDaTela = acesa || ehAplicativo ? '' : ' Não deixe a tela apagar, senão a gravação para.';
 }
 
 // ---------- Começar e encerrar ----------
 
 function escolherAntesDeCorrer() {
-  if (!navigator.geolocation) {
+  if (!ehAplicativo && !navigator.geolocation) {
     mostrarErro('Este navegador não tem GPS. Abra no Chrome do celular.');
     return;
   }
-  el('erro').hidden = true;
+  if (ehAplicativo && !jaExplicou()) {
+    el('explicar-localizacao').showModal();
+    return;
+  }
+  irPraEscolha();
+}
+
+function irPraEscolha() {
+  esconderErro();
   mostrarTela('escolha');
   comecarEscolha();
+}
+
+// Antes da primeira corrida no aplicativo, a pessoa sabe o que vai ser gravado.
+const EXPLICOU = 'localizacao-explicada';
+
+function jaExplicou() {
+  try { return localStorage.getItem(EXPLICOU) === 'sim'; } catch { return false; }
+}
+
+function depoisDeExplicar() {
+  if (el('explicar-localizacao').returnValue !== 'entendi') return;
+  try { localStorage.setItem(EXPLICOU, 'sim'); } catch { /* explica de novo da próxima vez */ }
+  irPraEscolha();
 }
 
 function correr() {
@@ -371,23 +401,17 @@ function gravar() {
   atualizarPlacar();
   desenharCorrida();
 
-  manterTelaAcesa();
+  acenderTela();
   relogio = setInterval(atualizarRelogio, 100);
-  vigiaDoGps = navigator.geolocation.watchPosition(receberPosicao, receberErro, {
-    enableHighAccuracy: true,
-    maximumAge: 0,
-    timeout: 15000,
-  });
+  comecarGps(receberPosicao, receberFalhaDoGps);
 }
 
 function pararGravacao() {
-  navigator.geolocation.clearWatch(vigiaDoGps);
-  vigiaDoGps = null;
+  pararGps();
   clearInterval(relogio);
   clearTimeout(fimDoAjuste);
   clearTimeout(fimDoMomento);
-  travaDaTela?.release();
-  travaDaTela = null;
+  soltarTela();
 }
 
 function encerrar() {
@@ -450,7 +474,7 @@ function reabrir({ dados, pontos: recebidos }) {
     mostrarErro('Não deu pra abrir esta corrida: um cadastro dela mudou.');
     return false;
   }
-  el('erro').hidden = true;
+  esconderErro();
   zerarSessao(dados.idDaSessao);
   for (const ponto of recebidos) mandarProNucleo(ponto);
   lerPontosNovos();
@@ -468,7 +492,7 @@ function confirmarApagarGuardada(id) {
   janela.returnValue = '';
   janela.onclose = async () => {
     if (janela.returnValue !== 'apagar') return;
-    el('erro').hidden = true;
+    esconderErro();
     await apagarGuardada(id).catch(() => mostrarErro('Não deu pra apagar. Tente de novo.'));
     oferecerGuardada();
   };
@@ -514,14 +538,22 @@ function moverLargada(controle) {
 async function salvarSessao() {
   el('salvar').disabled = true; // um segundo toque salvaria duas vezes
   const { arquivo, lacrado } = await gerarArquivo(nucleo, idDaSessao, pontos[0].horaMs);
-  baixar(arquivo);
+  try {
+    await salvarArquivo(arquivo);
+  } catch {
+    mostrarSituacao(false, 'Não deu pra salvar o arquivo. A corrida continua guardada: libere espaço e tente de novo.');
+    el('salvar').disabled = false;
+    return;
+  }
   salvo = true;
   arquivoSalvo = arquivo;
   mudarEstado(ESTADO.salva);
 
   mostrarSituacao(lacrado, lacrado
-    ? 'Sessão salva e lacrada! Se alguém mudar um número, o lacre quebra.'
-    : 'Sessão salva, mas sem o lacre. Este navegador não deixou guardar a chave. Tente fora da aba anônima.');
+    ? `Sessão salva e lacrada! Se alguém mudar um número, o lacre quebra. ${ondeSalvou}`
+    : ehAplicativo
+      ? `Sessão salva, mas sem o lacre: o celular não liberou a chave. ${ondeSalvou}`
+      : 'Sessão salva, mas sem o lacre. Este navegador não deixou guardar a chave. Tente fora da aba anônima.');
   el('salvar').disabled = false;
   el('salvar').hidden = daPraCompartilhar(arquivo);
   el('salvar').querySelector('span').textContent = 'Salvar de novo';
@@ -551,10 +583,11 @@ function pedirNovaSessao() {
 }
 
 // Salva num arquivo ou apagada pelo piloto: não precisa mais ficar guardada.
-function sairDaSessao() {
+async function sairDaSessao() {
   salvo = true;
-  apagarGuardada().catch(() => {});
   mostrarTela('inicio');
+  await apagarGuardada().catch(() => {});
+  oferecerGuardada(); // pode ter outra esperando
 }
 
 // ---------- Botão de segurar ----------
@@ -588,7 +621,9 @@ function ligarBotaoDeSegurar(botao, acao) {
 function aplicarTema(tema) {
   const claro = tema === 'claro';
   document.documentElement.dataset.tema = tema;
-  document.querySelector('meta[name="theme-color"]').content = claro ? '#ffffff' : '#0e1013';
+  const fundo = claro ? '#ffffff' : '#0e1013';
+  document.querySelector('meta[name="theme-color"]').content = fundo;
+  pintarBarras(claro, fundo);
   for (const botao of document.querySelectorAll('[data-trocar-tema]')) {
     botao.querySelector('use').setAttribute('href', claro ? '#i-lua' : '#i-sol');
     botao.setAttribute('aria-label',
@@ -614,6 +649,8 @@ for (const botao of document.querySelectorAll('[data-trocar-tema]')) {
   botao.addEventListener('click', trocarTema);
 }
 el('comecar').addEventListener('click', escolherAntesDeCorrer);
+el('explicar-localizacao').addEventListener('close', depoisDeExplicar);
+el('abrir-permissoes').addEventListener('click', abrirPermissoes);
 ligarBotaoDeSegurar(el('encerrar'), encerrar);
 el('ajustar').addEventListener('click', abrirAjuste);
 el('pronto').addEventListener('click', fecharAjuste);
@@ -642,9 +679,11 @@ window.addEventListener('resize', () => {
   if (!el('fim').hidden) desenharFim();
 });
 
-// O navegador solta a trava quando a pessoa troca de app; ao voltar, pede de novo.
+// Ao voltar pro app: o navegador soltou a trava da tela, e o mapa ficou parado.
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible' && vigiaDoGps !== null) manterTelaAcesa();
+  if (document.hidden || !estaGravando()) return;
+  acenderTela();
+  desenharCorrida();
 });
 
 // Só avisa se o navegador não deixou guardar: aí, fechar a página perde a corrida.
@@ -653,6 +692,7 @@ window.addEventListener('beforeunload', (evento) => {
 });
 
 prepararInstalacao();
+prepararBaixar(mostrarTela);
 
 const textoDeComecar = el('comecar').querySelector('span');
 carregarNucleo().then(async (modulo) => {

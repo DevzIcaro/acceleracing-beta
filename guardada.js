@@ -13,6 +13,7 @@ let conexao = null;
 let sessao = null; // a que está sendo guardada agora
 let proximoPonto = 0;
 let falhou = false;
+let soltarTrava = null;
 
 // false se o navegador não deixou guardar (ex.: sem espaço).
 export const estaGuardando = () => sessao !== null && !falhou;
@@ -22,6 +23,7 @@ export function comecarAGuardar(dados) {
   sessao = { ...dados, estado: ESTADO.correndo };
   proximoPonto = 0;
   falhou = false;
+  travar(sessao.id);
   return gravar('sessoes', sessao);
 }
 
@@ -29,6 +31,7 @@ export function continuarGuardando(dados, quantosPontos) {
   sessao = dados;
   proximoPonto = quantosPontos;
   falhou = false;
+  travar(sessao.id);
 }
 
 // Guarda o ponto como veio do GPS, antes do filtro. Assim, ao reabrir, o núcleo
@@ -47,17 +50,53 @@ export function mudarEstado(estado) {
 // Devolve { dados, pontos } da sessão que ficou pra trás, ou null.
 export async function procurarGuardada() {
   const banco = await abrirBanco();
+  const emUso = await travasEmUso();
   for (const dados of await esperar(tabela(banco, 'sessoes').getAll())) {
-    const pontos = await esperar(tabela(banco, 'pontos').getAll(pontosDe(dados.id)));
-    if (dados.estado !== ESTADO.salva && pontos.length > 0) return { dados, pontos };
-    await apagarGuardada(dados.id); // já está num arquivo, ou não gravou nada
+    if (emUso.has(nomeDaTrava(dados.id))) continue; // está rodando em outra aba
+    const pontos = (await esperar(tabela(banco, 'pontos').getAll(pontosDe(dados.id))))
+      .filter(pontoInteiro);
+    const daPraAbrir = dados.escolhas && pontos.length > 0;
+    if (dados.estado !== ESTADO.salva && daPraAbrir) return { dados, pontos };
+    await apagarGuardada(dados.id); // já está num arquivo, não gravou nada ou se estragou
   }
   return null;
 }
 
+const pontoInteiro = ({ horaMs, latitude, longitude }) =>
+  [horaMs, latitude, longitude].every(Number.isFinite);
+
+// ---------- Trava ----------
+
+// Com o app aberto em duas abas, a outra não pode continuar nem apagar a corrida
+// que está rodando nesta. O navegador solta a trava sozinho se a aba fechar.
+const nomeDaTrava = (id) => `corrida-${id}`;
+
+function travar(id) {
+  soltar();
+  navigator.locks?.request(nomeDaTrava(id), () => new Promise((resolver) => {
+    soltarTrava = resolver;
+  })).catch(() => {});
+}
+
+function soltar() {
+  soltarTrava?.();
+  soltarTrava = null;
+}
+
+async function travasEmUso() {
+  const { held = [] } = await navigator.locks?.query() ?? {};
+  return new Set(held.map(({ name }) => name));
+}
+
+// ---------- Apagar ----------
+
+
 export async function apagarGuardada(id = sessao?.id) {
   if (id === undefined) return;
-  if (id === sessao?.id) sessao = null;
+  if (id === sessao?.id) {
+    sessao = null;
+    soltar();
+  }
   const transacao = (await abrirBanco()).transaction(['sessoes', 'pontos'], 'readwrite');
   transacao.objectStore('sessoes').delete(id);
   transacao.objectStore('pontos').delete(pontosDe(id));

@@ -5,10 +5,12 @@
 // As duas linhas abaixo são escritas por alvos/pwa/atualizar_offline.mjs. A
 // versão muda quando qualquer arquivo muda, e é assim que o celular percebe que
 // existe um app novo. Não mexer nelas à mão.
-const VERSAO = '3d9f127a64aa';
+const VERSAO = 'a41bb7cbce6c';
 const ARQUIVOS = [
+  'aparelho.js',
   'app.js',
   'arquivo.js',
+  'baixar.js',
   'cadastros.js',
   'chave.js',
   'escolha.js',
@@ -19,6 +21,7 @@ const ARQUIVOS = [
   'icones/icone-512.png',
   'icones/icone-apple-180.png',
   'icones/icone-recortavel-512.png',
+  'icones/qr-baixar.svg',
   './',
   'instalar.js',
   'lacre.js',

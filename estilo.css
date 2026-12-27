@@ -130,11 +130,25 @@ body {
 .lembretes .icone { color: var(--traco); }
 #comecar { margin-top: auto; }
 /* Com uma corrida guardada, a tela só pergunta o que fazer com ela. */
-#inicio.com-guardada :is(.lembretes, #chamada-do-inicio, #comecar, #atualizar, #instalar) { display: none; }
+#inicio.com-guardada :is(.lembretes, #chamada-do-inicio, #comecar, #atualizar, #instalar, #abrir-baixar) { display: none; }
 #guardada .explicacao { margin-top: 6px; }
 #inicio .botao-pequeno { align-self: center; }
 .erro { display: flex; gap: 12px; padding: 14px; border-radius: 12px; background: var(--caixa); }
 .erro .icone { color: var(--alerta); }
+
+/* ---------- Baixar ---------- */
+#baixar .topo .botao-icone { margin: 0 0 0 -12px; }
+a.botao { text-decoration: none; }
+.jeito { display: grid; gap: 12px; padding-top: 18px; border-top: 1px solid var(--pista); }
+.jeito h2 { display: flex; align-items: center; gap: 10px; font-size: 21px; line-height: 1.2; }
+.jeito h2 .icone { color: var(--traco); }
+.jeito p, .passos { color: var(--apagado); }
+.jeito strong { color: var(--texto); }
+.passos { display: grid; gap: 8px; padding-left: 22px; list-style: decimal; }
+.jeito .nota .icone { color: var(--alerta); }
+/* O fundo fica branco nas duas telas: câmera nenhuma lê um código invertido com certeza. */
+.qr { justify-self: center; border-radius: 12px; }
+.versoes { align-self: center; padding: 14px; color: var(--texto); }
 
 /* ---------- Escolhas antes de correr ---------- */
 #escolha .topo { gap: 12px; justify-content: flex-start; }

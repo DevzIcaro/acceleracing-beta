@@ -1,10 +1,14 @@
 // Instalar o app no celular e trocar pela versão nova (tarefa 2.5).
 
+import { ehAplicativo } from './aparelho.js';
+
 const el = (id) => document.getElementById(id);
 
 let pedidoDeInstalar = null;
 
 export function prepararInstalacao() {
+  if (ehAplicativo) return; // já está instalado, e atualiza por outro APK
+
   // O Chrome avisa quando dá pra instalar. Quem já instalou não recebe o aviso.
   window.addEventListener('beforeinstallprompt', (evento) => {
     evento.preventDefault();

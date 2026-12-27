@@ -20,6 +20,23 @@ export async function assinar(chavePrivada, texto) {
   return paraBase64Url(new Uint8Array(bytes));
 }
 
+// O cofre do Android devolve a assinatura num formato chamado DER (em base64). O
+// lacre usa o da WebCrypto: os dois números dela, com 32 bytes cada (T45).
+export function deDer(base64) {
+  const der = Uint8Array.from(atob(base64), (letra) => letra.charCodeAt(0));
+  const assinatura = new Uint8Array(64);
+  let lugar = 2; // pula o começo: 0x30 e o tamanho do resto
+  for (const fim of [32, 64]) {
+    const tamanho = der[lugar + 1]; // depois do 0x02
+    const inicio = lugar + 2;
+    lugar = inicio + tamanho;
+    // O número pode vir com um zero na frente ou com menos de 32 bytes.
+    const numero = der.slice(Math.max(inicio, lugar - 32), lugar);
+    assinatura.set(numero, fim - numero.length);
+  }
+  return paraBase64Url(assinatura);
+}
+
 // Assinatura mal escrita não dá erro: só não confere.
 export async function conferir(chavePublica, texto, assinatura) {
   const bytes = deBase64Url(assinatura);
