@@ -8,8 +8,7 @@ import { assinarNoCofre, ehAplicativo } from './aparelho.js';
 import { lerTexto } from './cadastros.js';
 import { chavesDoAparelho } from './chave.js';
 import { assinar, deDer } from './lacre.js';
-
-const VERSAO_DO_PROGRAMA = '0.1.0';
+import { VERSAO } from './versao.js';
 
 // Devolve { arquivo, lacrado }. Se não der pra assinar, o arquivo vem sem o
 // lacre: perder a sessão seria pior.
@@ -17,7 +16,7 @@ export async function gerarArquivo(nucleo, idDaSessao, inicioMs) {
   // O navegador diz quanto falta pra chegar no UTC; o núcleo quer o contrário.
   const minutosDeFuso = -new Date(inicioMs).getTimezoneOffset();
   const csv = nucleo.ccall('montar_csv', 'string', ['number', 'string'],
-    [minutosDeFuso, VERSAO_DO_PROGRAMA]);
+    [minutosDeFuso, VERSAO]);
   const lacrado = await lacrar(nucleo, idDaSessao).catch(() => null);
   const arquivo = new File([lacrado ?? csv], lerTexto(nucleo, 'nome_do_arquivo'), {
     type: 'text/csv',

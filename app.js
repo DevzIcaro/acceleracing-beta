@@ -15,6 +15,7 @@ import {
 } from './guardada.js';
 import { prepararInstalacao } from './instalar.js';
 import { desenharMapa } from './mapa.js';
+import { VERSAO } from './versao.js';
 
 // Os mesmos números de EventoDaSessao, em sessao_ao_vivo.h.
 const CIRCUITO_FECHADO = 1;
@@ -691,6 +692,9 @@ window.addEventListener('beforeunload', (evento) => {
   if (!salvo && !estaGuardando()) evento.preventDefault();
 });
 
+// Diz também de qual dos dois é, porque o celular pode ter o navegador e o
+// aplicativo, cada um numa versão.
+el('versao').textContent = `${ehAplicativo ? 'Aplicativo' : 'Navegador'}, versão ${VERSAO}`;
 prepararInstalacao();
 prepararBaixar(mostrarTela);
 

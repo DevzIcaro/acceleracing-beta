@@ -136,6 +136,8 @@ body {
 .erro { display: flex; gap: 12px; padding: 14px; border-radius: 12px; background: var(--caixa); }
 .erro .icone { color: var(--alerta); }
 
+.versao { font-size: 15px; color: var(--apagado); }
+
 /* ---------- Baixar ---------- */
 #baixar .topo .botao-icone { margin: 0 0 0 -12px; }
 a.botao { text-decoration: none; }

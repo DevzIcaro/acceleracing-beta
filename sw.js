@@ -5,7 +5,7 @@
 // As duas linhas abaixo são escritas por alvos/pwa/atualizar_offline.mjs. A
 // versão muda quando qualquer arquivo muda, e é assim que o celular percebe que
 // existe um app novo. Não mexer nelas à mão.
-const VERSAO = 'ad14e3609171';
+const VERSAO = 'e27dd61523fb';
 const ARQUIVOS = [
   'aparelho.js',
   'app.js',
@@ -29,6 +29,7 @@ const ARQUIVOS = [
   'mapa.js',
   'nucleo.js',
   'nucleo.wasm',
+  'versao.js',
 ];
 
 const GAVETA = `acceleracing-${VERSAO}`;
