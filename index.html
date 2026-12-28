@@ -107,7 +107,9 @@
   <section class="jeito">
     <h2><svg class="icone"><use href="#i-instalar"/></svg>Aplicativo Android</h2>
     <p>Grava com a tela apagada e com outro app aberto. Precisa do Android 8 ou mais novo.</p>
-    <a class="botao" href="https://github.com/DevzIcaro/acceleracing-beta/releases/latest/download/Acceleracing.apk" rel="noopener"><svg class="icone"><use href="#i-salvar"/></svg><span>Baixar o APK</span></a>
+    <!-- O APK fica ao lado da página, no mesmo site: ninguém precisa de conta em lugar nenhum. -->
+    <a id="baixar-apk" class="botao" href="Acceleracing.apk" download="Acceleracing.apk"><svg class="icone"><use href="#i-salvar"/></svg><span>Baixar o APK</span></a>
+    <p id="sem-apk" class="erro" role="status" hidden><svg class="icone"><use href="#i-alerta"/></svg><span></span></p>
     <ol class="passos">
       <li>Toque no arquivo quando terminar de baixar.</li>
       <li>Se o Android perguntar, deixe este navegador instalar apps.</li>
@@ -128,8 +130,6 @@
     <img class="qr" src="icones/qr-baixar.svg" alt="Código QR com o endereço desta página" width="180" height="180">
     <button id="mandar-link" class="botao secundario"><svg class="icone"><use href="#i-compartilhar"/></svg><span>Mandar o link</span></button>
   </section>
-
-  <a class="versoes" href="https://github.com/DevzIcaro/acceleracing-beta/releases" rel="noopener">Ver todas as versões</a>
 </main>
 
 <main id="escolha" class="tela" hidden>

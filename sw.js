@@ -5,7 +5,7 @@
 // As duas linhas abaixo são escritas por alvos/pwa/atualizar_offline.mjs. A
 // versão muda quando qualquer arquivo muda, e é assim que o celular percebe que
 // existe um app novo. Não mexer nelas à mão.
-const VERSAO = 'a41bb7cbce6c';
+const VERSAO = 'ad14e3609171';
 const ARQUIVOS = [
   'aparelho.js',
   'app.js',
@@ -54,7 +54,9 @@ self.addEventListener('activate', (evento) => {
 
 self.addEventListener('fetch', (evento) => {
   const { request } = evento;
-  if (request.method !== 'GET' || new URL(request.url).origin !== self.location.origin) return;
+  const { origin, pathname } = new URL(request.url);
+  if (request.method !== 'GET' || origin !== self.location.origin) return;
+  if (pathname.endsWith('.apk')) return; // vem direto do site, e não ocupa espaço no celular
   evento.respondWith(buscar(request));
 });
 
